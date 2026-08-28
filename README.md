@@ -43,16 +43,21 @@ Create a tab named exactly `Baby Fair Survey`. Put these exact headers in row 1,
 13. Existing Insurance Coverage
 14. Current Insurance Company
 15. Previous Insurance Agent Satisfaction
-16. Presentation Done
-17. Potential Follow Up
-18. On the Spot Close Case
-19. ANP
-20. Gave out Gifts?
-21. Gift Details
-22. Remarks
-23. Submission Timestamp
-24. Submission ID
-25. Email Sent Timestamp
+16. Roadshow Location
+17. Presentation Done
+18. Potential Follow Up
+19. On the Spot Close Case
+20. ANP
+21. Gave out Gifts?
+22. Gift Details
+23. Remarks
+24. Agent Name
+25. Agent ID
+26. Agent Email
+27. GM Name
+28. Submission Timestamp
+29. Submission ID
+30. Email Sent Timestamp
 
 ## Google Apps Script setup
 
@@ -66,9 +71,9 @@ The script generates the submission timestamp on the server using the spreadshee
 
 ## Agent email reports
 
-After the main form's first Submit button is pressed, a popup collects Agent Name, Agent ID, Agent Email, GM Name, and follow-up questions. ANP (Annual Premium) appears and becomes required only when On the Spot Close Case is Yes. Gift Details appears and becomes required only when Gave out Gifts? is Yes. Remarks is optional. Agent routing is stored privately in Apps Script properties under the generated Submission ID, so the response sheet remains exactly 25 columns.
+After the main form's first Submit button is pressed, a popup collects Agent Name, Agent ID, Agent Email, GM Name, and follow-up questions. Agent Name and GM Name are optional; Agent ID and Agent Email are required. ANP (Annual Premium) appears and becomes required only when On the Spot Close Case is Yes. Gift Details appears when Gave out Gifts? is Yes, but remains optional. Remarks is optional. Agent Name, Agent ID, Agent Email, and GM Name are written to the response sheet as columns 24–27.
 
-After installing `Code.gs`, run `authorizeMailSending` once in the Apps Script editor and approve the requested mail permission. Reload the spreadsheet to reveal **Agent Reports → Send unsent Baby Fair reports**. The command groups unsent leads by agent, sends one consolidated email to each agent, records `Email Sent Timestamp`, and removes the private routing record after successful delivery. Rows already stamped as sent are skipped.
+After installing `Code.gs`, run `authorizeMailSending` once in the Apps Script editor and approve the requested mail permission. Reload the spreadsheet to reveal **Agent Reports → Send unsent Baby Fair reports**. The command groups unsent leads by agent, sends one consolidated email to each agent, and records `Email Sent Timestamp` after successful delivery. Leads are grouped by the `Agent Email` column; rows already stamped as sent are skipped.
 
 Email sending uses the deploying Google account's Apps Script daily recipient quota.
 

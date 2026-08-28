@@ -27,18 +27,18 @@ export async function onRequest({ request, env }) {
     const week = text(data.pregnancyWeek, "pregnancyWeek", false, 2); if (week && (!/^\d{1,2}$/.test(week) || +week < 1 || +week > 45)) throw new Error("pregnancyWeek is invalid.");
     const due = text(data.expectedDueDate, "expectedDueDate", false, 10); if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error("expectedDueDate is invalid.");
     const babyAge = text(data.babyAge, "babyAge", false, 50);
-    const agentName = text(data.agentName, "agentName", true, 100);
+    const agentName = text(data.agentName, "agentName", false, 100);
     const agentId = text(data.agentId, "agentId", true, 50);
     const agentEmail = text(data.agentEmail, "agentEmail", true, 150).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(agentEmail)) throw new Error("agentEmail is invalid.");
     const roadshowLocation = text(data.roadshowLocation, "roadshowLocation", true, 150);
-    const gmName = text(data.gmName, "gmName", true, 100);
+    const gmName = text(data.gmName, "gmName", false, 100);
     const presentationDone = choice(data.presentationDone, "presentationDone", ["Yes", "No"]);
     const potentialFollowUp = choice(data.potentialFollowUp, "potentialFollowUp", ["Yes", "No"]);
     const onTheSpotCloseCase = choice(data.onTheSpotCloseCase, "onTheSpotCloseCase", ["Yes", "No"]);
     const anp = text(data.anp, "anp", onTheSpotCloseCase === "Yes", 50);
     const gaveOutGifts = choice(data.gaveOutGifts, "gaveOutGifts", ["Yes", "No"]);
-    const giftDetails = text(data.giftDetails, "giftDetails", gaveOutGifts === "Yes", 150);
+    const giftDetails = text(data.giftDetails, "giftDetails", false, 150);
     const remarks = text(data.remarks, "remarks", false, 500);
     if (data.consent !== true) throw new Error("consent must be true.");
     const payload = {

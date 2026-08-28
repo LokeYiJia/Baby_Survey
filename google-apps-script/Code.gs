@@ -1,6 +1,5 @@
 var SHEET_NAME = "Baby Fair Survey";
-var SCRIPT_BUILD = "2026-08-18-baby-fair-agent-report-v2";
-var ROUTING_KEY_PREFIX = "BABY_FAIR_AGENT_";
+var SCRIPT_BUILD = "2026-08-28-baby-fair-agent-columns-v3";
 
 var EXPECTED_HEADERS = [
   "Full Name",
@@ -26,6 +25,10 @@ var EXPECTED_HEADERS = [
   "Gave out Gifts?",
   "Gift Details",
   "Remarks",
+  "Agent Name",
+  "Agent ID",
+  "Agent Email",
+  "GM Name",
   "Submission Timestamp",
   "Submission ID",
   "Email Sent Timestamp"
@@ -81,6 +84,10 @@ function doPost(e) {
       safeCell_(data.gaveOutGifts),
       safeCell_(data.giftDetails),
       safeCell_(data.remarks),
+      safeCell_(data.agentName),
+      safeCell_(data.agentId),
+      safeCell_(data.agentEmail).toLowerCase(),
+      safeCell_(data.gmName),
       submittedAt,
       submissionId,
       ""
@@ -92,20 +99,9 @@ function doPost(e) {
     sheet.getRange(targetRow, 1, 1, row.length).setValues([row]);
     sheet.getRange(targetRow, 2).setNumberFormat("@");
     sheet.getRange(targetRow, 3).setNumberFormat("@");
-    sheet.getRange(targetRow, 24).setNumberFormat("yyyy-mm-dd hh:mm:ss");
+    sheet.getRange(targetRow, 28).setNumberFormat("yyyy-mm-dd hh:mm:ss");
     SpreadsheetApp.flush();
 
-    // Keep agent routing private so the response sheet retains exactly the
-    // requested 26 columns. The report sender retrieves it by Submission ID.
-    PropertiesService.getDocumentProperties().setProperty(
-      ROUTING_KEY_PREFIX + submissionId,
-      JSON.stringify({
-        agentName: safeProperty_(data.agentName),
-        agentId: safeProperty_(data.agentId),
-        agentEmail: safeProperty_(data.agentEmail).toLowerCase(),
-        gmName: safeProperty_(data.gmName)
-      })
-    );
     return jsonResponse_({ success: true, submissionId: submissionId });
   } catch (error) {
     console.error(error && error.stack ? error.stack : error);
@@ -129,27 +125,20 @@ function sendAgentReports() {
       return;
     }
 
-    var properties = PropertiesService.getDocumentProperties();
     var rows = sheet.getRange(2, 1, lastRow - 1, EXPECTED_HEADERS.length).getDisplayValues();
     var groups = {};
-    var missingRouting = 0;
     var invalidEmail = 0;
     rows.forEach(function (values, index) {
-      if (values[25].trim() !== "") return;
-      var submissionId = values[24].trim();
-      var rawRouting = properties.getProperty(ROUTING_KEY_PREFIX + submissionId);
-      if (!rawRouting) { missingRouting++; return; }
-      var routing;
-      try { routing = JSON.parse(rawRouting); } catch (error) { missingRouting++; return; }
-      var email = String(routing.agentEmail || "").trim().toLowerCase();
+      if (values[29].trim() !== "") return;
+      var email = String(values[25] || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { invalidEmail++; return; }
       if (!groups[email]) groups[email] = [];
-      groups[email].push({ rowNumber: index + 2, values: values, routing: routing, submissionId: submissionId });
+      groups[email].push({ rowNumber: index + 2, values: values });
     });
 
     var recipients = Object.keys(groups);
     if (!recipients.length) {
-      ui.alert("Baby Fair Agent Reports", "No unsent submissions with valid agent routing were found." + skippedMessage_(missingRouting, invalidEmail), ui.ButtonSet.OK);
+      ui.alert("Baby Fair Agent Reports", "No unsent submissions with a valid agent email were found." + skippedMessage_(invalidEmail), ui.ButtonSet.OK);
       return;
     }
     var quota = MailApp.getRemainingDailyQuota();
@@ -168,13 +157,12 @@ function sendAgentReports() {
         name: "Baby Fair Survey"
       });
       leads.forEach(function (lead) {
-        sheet.getRange(lead.rowNumber, 26).setValue(sentAt).setNumberFormat("yyyy-mm-dd hh:mm:ss");
-        properties.deleteProperty(ROUTING_KEY_PREFIX + lead.submissionId);
+        sheet.getRange(lead.rowNumber, 30).setValue(sentAt).setNumberFormat("yyyy-mm-dd hh:mm:ss");
       });
       totalLeads += leads.length;
     });
     SpreadsheetApp.flush();
-    ui.alert("Baby Fair Agent Reports Sent", "Sent " + recipients.length + " agent email(s) containing " + totalLeads + " lead(s)." + skippedMessage_(missingRouting, invalidEmail), ui.ButtonSet.OK);
+    ui.alert("Baby Fair Agent Reports Sent", "Sent " + recipients.length + " agent email(s) containing " + totalLeads + " lead(s)." + skippedMessage_(invalidEmail), ui.ButtonSet.OK);
   } catch (error) {
     console.error(error && error.stack ? error.stack : error);
     ui.alert("Baby Fair Agent Reports Failed", error && error.message ? error.message : "Unable to send reports.", ui.ButtonSet.OK);
@@ -185,8 +173,8 @@ function sendAgentReports() {
 
 function buildAgentReport_(agentEmail, leads) {
   var generatedAt = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
-  var reportHeaders = EXPECTED_HEADERS.slice(0, 24);
-  var text = ["Hello " + plainTextCell_(leads[0].routing.agentName) + ",", "", "Here are " + leads.length + (leads.length === 1 ? " Baby Fair lead" : " Baby Fair leads") + " assigned to " + agentEmail + ".", ""];
+  var reportHeaders = EXPECTED_HEADERS.slice(0, 28);
+  var text = ["Hello " + plainTextCell_(leads[0].values[23]) + ",", "", "Here are " + leads.length + (leads.length === 1 ? " Baby Fair lead" : " Baby Fair leads") + " assigned to " + agentEmail + ".", ""];
   var cards = leads.map(function (lead, leadIndex) {
     text.push("Lead " + (leadIndex + 1));
     var rows = reportHeaders.map(function (header, index) {
@@ -194,10 +182,6 @@ function buildAgentReport_(agentEmail, leads) {
       text.push(header + ": " + plainTextCell_(value));
       return "<tr><th style=\"padding:6px 10px;text-align:left;vertical-align:top;background:#fff1f2;border:1px solid #ead9dc;width:230px\">" + escapeHtml_(header) + "</th><td style=\"padding:6px 10px;border:1px solid #ead9dc\">" + escapeHtml_(value) + "</td></tr>";
     }).join("");
-    [["Agent Name", lead.routing.agentName], ["Agent ID", lead.routing.agentId], ["GM Name", lead.routing.gmName]].forEach(function (field) {
-      text.push(field[0] + ": " + plainTextCell_(field[1]));
-      rows += "<tr><th style=\"padding:6px 10px;text-align:left;background:#fff1f2;border:1px solid #ead9dc\">" + escapeHtml_(field[0]) + "</th><td style=\"padding:6px 10px;border:1px solid #ead9dc\">" + escapeHtml_(field[1]) + "</td></tr>";
-    });
     text.push("");
     return "<h3 style=\"color:#d83236;margin:24px 0 8px\">Lead " + (leadIndex + 1) + "</h3><table style=\"border-collapse:collapse;width:100%;max-width:850px\">" + rows + "</table>";
   }).join("");
@@ -208,9 +192,8 @@ function buildAgentReport_(agentEmail, leads) {
   };
 }
 
-function skippedMessage_(missingRouting, invalidEmail) {
+function skippedMessage_(invalidEmail) {
   var messages = [];
-  if (missingRouting) messages.push(missingRouting + " row(s) missing private agent routing");
   if (invalidEmail) messages.push(invalidEmail + " row(s) with invalid agent email");
   return messages.length ? "\n\n" + messages.join("; ") + "." : "";
 }
@@ -225,7 +208,6 @@ function verifyHeaders_(sheet) {
 }
 
 function plainTextCell_(value) { return String(value == null ? "" : value).replace(/[\t\r\n]+/g, " "); }
-function safeProperty_(value) { return String(value == null ? "" : value).trim(); }
 function escapeHtml_(value) { return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;"); }
 function safeCell_(value) { var text = value == null ? "" : String(value); return /^[=+\-@]/.test(text) ? "'" + text : text; }
 function forcedTextCell_(value) { var text = value == null ? "" : String(value); return text === "" ? "" : "'" + text; }

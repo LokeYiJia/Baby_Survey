@@ -40,12 +40,12 @@ test("requires ANP only for an on-the-spot close", async (t) => {
   const response = await call(notClosed); assert.equal(response.status, 200);
 });
 
-test("requires gift details only when gifts were given", async (t) => {
+test("accepts optional agent name, GM name, and gift details", async (t) => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response('{"success":true}', { headers: { "Content-Type": "application/json" } });
   t.after(() => { globalThis.fetch = originalFetch; });
-  const withGift = valid(); withGift.giftDetails = "";
-  assert.equal((await call(withGift)).status, 400);
+  const withGift = valid(); withGift.agentName = ""; withGift.gmName = ""; withGift.giftDetails = "";
+  assert.equal((await call(withGift)).status, 200);
   const withoutGift = valid(); withoutGift.gaveOutGifts = "No"; withoutGift.giftDetails = "ignored";
   assert.equal((await call(withoutGift)).status, 200);
 });
