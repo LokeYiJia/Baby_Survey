@@ -18,6 +18,7 @@ var EXPECTED_HEADERS = [
   "Existing Insurance Coverage",
   "Current Insurance Company",
   "Previous Insurance Agent Satisfaction",
+  "Roadshow Location",
   "Presentation Done",
   "Potential Follow Up",
   "On the Spot Close Case",
@@ -72,6 +73,7 @@ function doPost(e) {
       safeCell_(data.existingCoverage),
       safeCell_(data.currentInsurer),
       safeCell_(data.agentSatisfaction),
+      safeCell_(data.roadshowLocation),
       safeCell_(data.presentationDone),
       safeCell_(data.potentialFollowUp),
       safeCell_(data.onTheSpotCloseCase),
@@ -90,18 +92,17 @@ function doPost(e) {
     sheet.getRange(targetRow, 1, 1, row.length).setValues([row]);
     sheet.getRange(targetRow, 2).setNumberFormat("@");
     sheet.getRange(targetRow, 3).setNumberFormat("@");
-    sheet.getRange(targetRow, 23).setNumberFormat("yyyy-mm-dd hh:mm:ss");
+    sheet.getRange(targetRow, 24).setNumberFormat("yyyy-mm-dd hh:mm:ss");
     SpreadsheetApp.flush();
 
     // Keep agent routing private so the response sheet retains exactly the
-    // requested 25 columns. The report sender retrieves it by Submission ID.
+    // requested 26 columns. The report sender retrieves it by Submission ID.
     PropertiesService.getDocumentProperties().setProperty(
       ROUTING_KEY_PREFIX + submissionId,
       JSON.stringify({
         agentName: safeProperty_(data.agentName),
         agentId: safeProperty_(data.agentId),
         agentEmail: safeProperty_(data.agentEmail).toLowerCase(),
-        roadshowLocation: safeProperty_(data.roadshowLocation),
         gmName: safeProperty_(data.gmName)
       })
     );
@@ -134,8 +135,8 @@ function sendAgentReports() {
     var missingRouting = 0;
     var invalidEmail = 0;
     rows.forEach(function (values, index) {
-      if (values[24].trim() !== "") return;
-      var submissionId = values[23].trim();
+      if (values[25].trim() !== "") return;
+      var submissionId = values[24].trim();
       var rawRouting = properties.getProperty(ROUTING_KEY_PREFIX + submissionId);
       if (!rawRouting) { missingRouting++; return; }
       var routing;
@@ -167,7 +168,7 @@ function sendAgentReports() {
         name: "Baby Fair Survey"
       });
       leads.forEach(function (lead) {
-        sheet.getRange(lead.rowNumber, 25).setValue(sentAt).setNumberFormat("yyyy-mm-dd hh:mm:ss");
+        sheet.getRange(lead.rowNumber, 26).setValue(sentAt).setNumberFormat("yyyy-mm-dd hh:mm:ss");
         properties.deleteProperty(ROUTING_KEY_PREFIX + lead.submissionId);
       });
       totalLeads += leads.length;
@@ -184,7 +185,7 @@ function sendAgentReports() {
 
 function buildAgentReport_(agentEmail, leads) {
   var generatedAt = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
-  var reportHeaders = EXPECTED_HEADERS.slice(0, 23);
+  var reportHeaders = EXPECTED_HEADERS.slice(0, 24);
   var text = ["Hello " + plainTextCell_(leads[0].routing.agentName) + ",", "", "Here are " + leads.length + (leads.length === 1 ? " Baby Fair lead" : " Baby Fair leads") + " assigned to " + agentEmail + ".", ""];
   var cards = leads.map(function (lead, leadIndex) {
     text.push("Lead " + (leadIndex + 1));
@@ -193,7 +194,7 @@ function buildAgentReport_(agentEmail, leads) {
       text.push(header + ": " + plainTextCell_(value));
       return "<tr><th style=\"padding:6px 10px;text-align:left;vertical-align:top;background:#fff1f2;border:1px solid #ead9dc;width:230px\">" + escapeHtml_(header) + "</th><td style=\"padding:6px 10px;border:1px solid #ead9dc\">" + escapeHtml_(value) + "</td></tr>";
     }).join("");
-    [["Agent Name", lead.routing.agentName], ["Agent ID", lead.routing.agentId], ["Roadshow Location", lead.routing.roadshowLocation], ["GM Name", lead.routing.gmName]].forEach(function (field) {
+    [["Agent Name", lead.routing.agentName], ["Agent ID", lead.routing.agentId], ["GM Name", lead.routing.gmName]].forEach(function (field) {
       text.push(field[0] + ": " + plainTextCell_(field[1]));
       rows += "<tr><th style=\"padding:6px 10px;text-align:left;background:#fff1f2;border:1px solid #ead9dc\">" + escapeHtml_(field[0]) + "</th><td style=\"padding:6px 10px;border:1px solid #ead9dc\">" + escapeHtml_(field[1]) + "</td></tr>";
     });
