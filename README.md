@@ -26,7 +26,7 @@ Vite serves the form locally. A complete submission requires the Pages Function 
 
 ## Google Sheet setup
 
-Create a tab named exactly `Baby Survey Responses`. Put these exact headers in row 1, in order:
+Create a tab named exactly `Baby Fair Survey`. Put these exact headers in row 1, in order:
 
 1. Full Name
 2. Contact Number

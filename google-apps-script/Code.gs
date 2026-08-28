@@ -1,4 +1,4 @@
-var SHEET_NAME = "Baby Survey Responses";
+var SHEET_NAME = "Baby Fair Survey";
 var SCRIPT_BUILD = "2026-08-18-baby-fair-agent-report-v2";
 var ROUTING_KEY_PREFIX = "BABY_FAIR_AGENT_";
 
@@ -101,6 +101,7 @@ function doPost(e) {
         agentName: safeProperty_(data.agentName),
         agentId: safeProperty_(data.agentId),
         agentEmail: safeProperty_(data.agentEmail).toLowerCase(),
+        roadshowLocation: safeProperty_(data.roadshowLocation),
         gmName: safeProperty_(data.gmName)
       })
     );
@@ -192,7 +193,7 @@ function buildAgentReport_(agentEmail, leads) {
       text.push(header + ": " + plainTextCell_(value));
       return "<tr><th style=\"padding:6px 10px;text-align:left;vertical-align:top;background:#fff1f2;border:1px solid #ead9dc;width:230px\">" + escapeHtml_(header) + "</th><td style=\"padding:6px 10px;border:1px solid #ead9dc\">" + escapeHtml_(value) + "</td></tr>";
     }).join("");
-    [["Agent Name", lead.routing.agentName], ["Agent ID", lead.routing.agentId], ["GM Name", lead.routing.gmName]].forEach(function (field) {
+    [["Agent Name", lead.routing.agentName], ["Agent ID", lead.routing.agentId], ["Roadshow Location", lead.routing.roadshowLocation], ["GM Name", lead.routing.gmName]].forEach(function (field) {
       text.push(field[0] + ": " + plainTextCell_(field[1]));
       rows += "<tr><th style=\"padding:6px 10px;text-align:left;background:#fff1f2;border:1px solid #ead9dc\">" + escapeHtml_(field[0]) + "</th><td style=\"padding:6px 10px;border:1px solid #ead9dc\">" + escapeHtml_(field[1]) + "</td></tr>";
     });

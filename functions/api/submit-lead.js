@@ -31,6 +31,7 @@ export async function onRequest({ request, env }) {
     const agentId = text(data.agentId, "agentId", true, 50);
     const agentEmail = text(data.agentEmail, "agentEmail", true, 150).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(agentEmail)) throw new Error("agentEmail is invalid.");
+    const roadshowLocation = text(data.roadshowLocation, "roadshowLocation", true, 150);
     const gmName = text(data.gmName, "gmName", true, 100);
     const presentationDone = choice(data.presentationDone, "presentationDone", ["Yes", "No"]);
     const potentialFollowUp = choice(data.potentialFollowUp, "potentialFollowUp", ["Yes", "No"]);
@@ -48,7 +49,7 @@ export async function onRequest({ request, env }) {
       existingCoverage: optionalMatrix(data.existingCoverage, "existingCoverage", COVERAGE_ITEMS), currentInsurer: text(data.currentInsurer, "currentInsurer"),
       agentSatisfaction: optionalChoice(data.agentSatisfaction, "agentSatisfaction", SATISFACTION),
       presentationDone, potentialFollowUp, onTheSpotCloseCase, anp: onTheSpotCloseCase === "Yes" ? anp : "", gaveOutGifts, giftDetails: gaveOutGifts === "Yes" ? giftDetails : "", remarks,
-      agentName, agentId, agentEmail, gmName,
+      agentName, agentId, agentEmail, roadshowLocation, gmName,
     };
     if (!env?.GOOGLE_SHEETS_WEBHOOK_URL) return json({ success: false, error: "Submission service is not configured." }, 500);
     let upstream; try { upstream = await fetch(env.GOOGLE_SHEETS_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); } catch { return json({ success: false, error: "Unable to save the survey right now." }, 502); }

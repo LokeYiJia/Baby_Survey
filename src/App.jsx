@@ -34,7 +34,7 @@ const initialForm = {
   currentInsurer: "", agentSatisfaction: "", consent: false,
 };
 const initialAgent = {
-  agentName: "", agentId: "", agentEmail: "", gmName: "",
+  agentName: "", agentId: "", agentEmail: "", roadshowLocation: "Baby Expo", gmName: "",
   presentationDone: "", potentialFollowUp: "", onTheSpotCloseCase: "", anp: "",
   gaveOutGifts: "", giftDetails: "", remarks: "",
 };
@@ -254,6 +254,7 @@ export default function App() {
       <label className="field"><span>Agent Name *</span><input value={agent.agentName} onChange={({ target }) => setAgent((current) => ({ ...current, agentName: target.value }))} maxLength="100" required autoFocus /></label>
       <label className="field"><span>Agent ID *</span><input value={agent.agentId} onChange={({ target }) => setAgent((current) => ({ ...current, agentId: target.value }))} maxLength="50" required /></label>
       <label className="field"><span>Agent Email *</span><input type="email" value={agent.agentEmail} onChange={({ target }) => setAgent((current) => ({ ...current, agentEmail: target.value }))} maxLength="150" required /></label>
+      <label className="field"><span>Roadshow Location *</span><input value={agent.roadshowLocation} onChange={({ target }) => setAgent((current) => ({ ...current, roadshowLocation: target.value }))} maxLength="150" required /></label>
       <label className="field"><span>GM Name *</span><input value={agent.gmName} onChange={({ target }) => setAgent((current) => ({ ...current, gmName: target.value }))} maxLength="100" required /></label>
       <h3 className="modal-section-title">Follow-up Outcome</h3>
       <RadioGroup label="Presentation Done" name="presentationDone" options={["Yes", "No"]} value={agent.presentationDone} onChange={({ target }) => setAgent((current) => ({ ...current, presentationDone: target.value }))} />
