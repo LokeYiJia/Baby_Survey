@@ -11,6 +11,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const text = (value, field, required = false, max = 100) => { if (typeof value !== "string") throw new Error(`${field} must be text.`); const v = value.trim(); if (required && !v) throw new Error(`${field} is required.`); if (v.length > max) throw new Error(`${field} is too long.`); return v; };
 const choice = (value, field, options) => { const v = text(value, field, true, 100); if (!options.includes(v)) throw new Error(`${field} is invalid.`); return v; };
 const optionalChoice = (value, field, options) => { const v = text(value, field, false, 100); if (v && !options.includes(v)) throw new Error(`${field} is invalid.`); return v; };
+const defaultNoChoice = (value, field) => choice(value == null || value === "" ? "No" : value, field, ["Yes", "No"]);
 const optionalChecklist = (value, field, options) => { if (!Array.isArray(value) || value.length > options.length || value.some((v) => !options.includes(v)) || new Set(value).size !== value.length) throw new Error(`${field} is invalid.`); return value.join(", "); };
 const optionalMatrix = (value, field, items) => { if (!value || Array.isArray(value) || typeof value !== "object" || Object.entries(value).some(([item, answer]) => !items.includes(item) || (answer && !["Yes", "No"].includes(answer)))) throw new Error(`${field} is invalid.`); return items.filter((item) => value[item]).map((item) => `${item}: ${value[item]}`).join(" | "); };
 
@@ -33,11 +34,11 @@ export async function onRequest({ request, env }) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(agentEmail)) throw new Error("agentEmail is invalid.");
     const roadshowLocation = text(data.roadshowLocation, "roadshowLocation", true, 150);
     const gmName = text(data.gmName, "gmName", false, 100);
-    const presentationDone = choice(data.presentationDone, "presentationDone", ["Yes", "No"]);
-    const potentialFollowUp = choice(data.potentialFollowUp, "potentialFollowUp", ["Yes", "No"]);
-    const onTheSpotCloseCase = choice(data.onTheSpotCloseCase, "onTheSpotCloseCase", ["Yes", "No"]);
+    const presentationDone = defaultNoChoice(data.presentationDone, "presentationDone");
+    const potentialFollowUp = defaultNoChoice(data.potentialFollowUp, "potentialFollowUp");
+    const onTheSpotCloseCase = defaultNoChoice(data.onTheSpotCloseCase, "onTheSpotCloseCase");
     const anp = text(data.anp, "anp", onTheSpotCloseCase === "Yes", 50);
-    const gaveOutGifts = choice(data.gaveOutGifts, "gaveOutGifts", ["Yes", "No"]);
+    const gaveOutGifts = defaultNoChoice(data.gaveOutGifts, "gaveOutGifts");
     const giftDetails = text(data.giftDetails, "giftDetails", false, 150);
     const remarks = text(data.remarks, "remarks", false, 500);
     if (data.consent !== true) throw new Error("consent must be true.");

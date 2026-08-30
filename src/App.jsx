@@ -35,8 +35,8 @@ const initialForm = {
 };
 const initialAgent = {
   agentName: "", agentId: "", agentEmail: "", roadshowLocation: "Baby Expo", gmName: "",
-  presentationDone: "", potentialFollowUp: "", onTheSpotCloseCase: "", anp: "",
-  gaveOutGifts: "", giftDetails: "", remarks: "",
+  presentationDone: "No", potentialFollowUp: "No", onTheSpotCloseCase: "No", anp: "",
+  gaveOutGifts: "No", giftDetails: "", remarks: "",
 };
 
 function PictureSpace({ label }) {
@@ -257,11 +257,11 @@ export default function App() {
       <label className="field"><span>Roadshow Location</span><input value={agent.roadshowLocation} readOnly tabIndex={-1} aria-readonly="true" /></label>
       <label className="field"><span>GM Name</span><input value={agent.gmName} onChange={({ target }) => setAgent((current) => ({ ...current, gmName: target.value }))} maxLength="100" /></label>
       <h3 className="modal-section-title">Follow-up Outcome</h3>
-      <RadioGroup label="Presentation Done" name="presentationDone" options={["Yes", "No"]} value={agent.presentationDone} onChange={({ target }) => setAgent((current) => ({ ...current, presentationDone: target.value }))} />
-      <RadioGroup label="Potential Follow Up" name="potentialFollowUp" options={["Yes", "No"]} value={agent.potentialFollowUp} onChange={({ target }) => setAgent((current) => ({ ...current, potentialFollowUp: target.value }))} />
-      <RadioGroup label="On the Spot Close Case" name="onTheSpotCloseCase" options={["Yes", "No"]} value={agent.onTheSpotCloseCase} onChange={({ target }) => setAgent((current) => ({ ...current, onTheSpotCloseCase: target.value, anp: target.value === "Yes" ? current.anp : "" }))} />
+      <RadioGroup label="Presentation Done" name="presentationDone" options={["Yes", "No"]} value={agent.presentationDone} onChange={({ target }) => setAgent((current) => ({ ...current, presentationDone: target.value }))} required={false} />
+      <RadioGroup label="Potential Follow Up" name="potentialFollowUp" options={["Yes", "No"]} value={agent.potentialFollowUp} onChange={({ target }) => setAgent((current) => ({ ...current, potentialFollowUp: target.value }))} required={false} />
+      <RadioGroup label="On the Spot Close Case" name="onTheSpotCloseCase" options={["Yes", "No"]} value={agent.onTheSpotCloseCase} onChange={({ target }) => setAgent((current) => ({ ...current, onTheSpotCloseCase: target.value, anp: target.value === "Yes" ? current.anp : "" }))} required={false} />
       {agent.onTheSpotCloseCase === "Yes" && <label className="field"><span>ANP (Annual Premium) *</span><input value={agent.anp} onChange={({ target }) => setAgent((current) => ({ ...current, anp: target.value }))} maxLength="50" placeholder="Enter annual premium" required /></label>}
-      <RadioGroup label="Gave out Gifts?" name="gaveOutGifts" options={["Yes", "No"]} value={agent.gaveOutGifts} onChange={({ target }) => setAgent((current) => ({ ...current, gaveOutGifts: target.value, giftDetails: target.value === "Yes" ? current.giftDetails : "" }))} />
+      <RadioGroup label="Gave out Gifts?" name="gaveOutGifts" options={["Yes", "No"]} value={agent.gaveOutGifts} onChange={({ target }) => setAgent((current) => ({ ...current, gaveOutGifts: target.value, giftDetails: target.value === "Yes" ? current.giftDetails : "" }))} required={false} />
       {agent.gaveOutGifts === "Yes" && <label className="field"><span>Gift Details</span><input value={agent.giftDetails} onChange={({ target }) => setAgent((current) => ({ ...current, giftDetails: target.value }))} maxLength="150" placeholder="Enter the gift given (optional)" /></label>}
       <label className="field"><span>Remarks</span><textarea value={agent.remarks} onChange={({ target }) => setAgent((current) => ({ ...current, remarks: target.value }))} maxLength="500" rows="3" placeholder="Add any relevant remarks" /></label>
       {status.message && <p className={`status ${status.type}`} role={status.type === "error" ? "alert" : "status"}>{status.message}</p>}

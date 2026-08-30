@@ -25,9 +25,13 @@ test("rejects an invalid agent email", async () => {
   const response = await call(payload); assert.equal(response.status, 400); assert.match((await response.json()).error, /agentEmail/);
 });
 
-test("requires all follow-up outcomes", async () => {
-  const payload = valid(); payload.presentationDone = "";
-  const response = await call(payload); assert.equal(response.status, 400); assert.match((await response.json()).error, /presentationDone/);
+test("defaults omitted follow-up outcomes to No", async (t) => {
+  const originalFetch = globalThis.fetch; let forwarded;
+  globalThis.fetch = async (_url, init) => { forwarded = JSON.parse(init.body); return new Response('{"success":true}', { headers: { "Content-Type": "application/json" } }); };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const payload = valid(); payload.presentationDone = ""; delete payload.potentialFollowUp; payload.onTheSpotCloseCase = ""; delete payload.gaveOutGifts;
+  const response = await call(payload); assert.equal(response.status, 200);
+  assert.equal(forwarded.presentationDone, "No"); assert.equal(forwarded.potentialFollowUp, "No"); assert.equal(forwarded.onTheSpotCloseCase, "No"); assert.equal(forwarded.gaveOutGifts, "No");
 });
 
 test("requires ANP only for an on-the-spot close", async (t) => {

@@ -1,5 +1,8 @@
 var SHEET_NAME = "Baby Fair Survey";
-var SCRIPT_BUILD = "2026-08-28-baby-fair-agent-columns-v3";
+var SCRIPT_BUILD = "2026-08-30-baby-fair-split-agent-reports-v4";
+// Consumer Apps Script accounts allow 200 KB per email body. Keep a safety
+// margin for HTML encoding and message metadata.
+var MAX_REPORT_BODY_BYTES = 180 * 1024;
 
 var EXPECTED_HEADERS = [
   "Full Name",
@@ -141,34 +144,72 @@ function sendAgentReports() {
       ui.alert("Baby Fair Agent Reports", "No unsent submissions with a valid agent email were found." + skippedMessage_(invalidEmail), ui.ButtonSet.OK);
       return;
     }
+    var batchesByRecipient = {};
+    var emailCount = 0;
+    recipients.forEach(function (email) {
+      batchesByRecipient[email] = splitAgentReportLeads_(email, groups[email]);
+      emailCount += batchesByRecipient[email].length;
+    });
     var quota = MailApp.getRemainingDailyQuota();
-    if (quota < recipients.length) throw new Error("Not enough email quota. " + recipients.length + " agent reports are ready, but only " + quota + " recipients remain today.");
+    if (quota < emailCount) throw new Error("Not enough email quota. " + emailCount + " report email(s) are ready, but only " + quota + " recipients remain today.");
 
     var sentAt = new Date();
     var totalLeads = 0;
     recipients.forEach(function (email) {
       var leads = groups[email];
-      var report = buildAgentReport_(email, leads);
-      MailApp.sendEmail({
-        to: email,
-        subject: "Baby Fair Lead Report - " + leads.length + (leads.length === 1 ? " lead" : " leads"),
-        body: report.text,
-        htmlBody: report.html,
-        name: "Baby Fair Survey"
-      });
-      leads.forEach(function (lead) {
-        sheet.getRange(lead.rowNumber, 30).setValue(sentAt).setNumberFormat("yyyy-mm-dd hh:mm:ss");
+      var batches = batchesByRecipient[email];
+      batches.forEach(function (batch, batchIndex) {
+        var report = buildAgentReport_(email, batch);
+        var partLabel = batches.length > 1 ? " (Part " + (batchIndex + 1) + " of " + batches.length + ")" : "";
+        MailApp.sendEmail({
+          to: email,
+          subject: "Baby Fair Lead Report" + partLabel + " - " + batch.length + (batch.length === 1 ? " lead" : " leads"),
+          body: report.text,
+          htmlBody: report.html,
+          name: "Baby Fair Survey"
+        });
+        batch.forEach(function (lead) {
+          sheet.getRange(lead.rowNumber, 30).setValue(sentAt).setNumberFormat("yyyy-mm-dd hh:mm:ss");
+        });
       });
       totalLeads += leads.length;
     });
     SpreadsheetApp.flush();
-    ui.alert("Baby Fair Agent Reports Sent", "Sent " + recipients.length + " agent email(s) containing " + totalLeads + " lead(s)." + skippedMessage_(invalidEmail), ui.ButtonSet.OK);
+    ui.alert("Baby Fair Agent Reports Sent", "Sent " + emailCount + " report email(s) to " + recipients.length + " agent(s), containing " + totalLeads + " lead(s)." + skippedMessage_(invalidEmail), ui.ButtonSet.OK);
   } catch (error) {
     console.error(error && error.stack ? error.stack : error);
     ui.alert("Baby Fair Agent Reports Failed", error && error.message ? error.message : "Unable to send reports.", ui.ButtonSet.OK);
   } finally {
     if (lock.hasLock()) lock.releaseLock();
   }
+}
+
+function splitAgentReportLeads_(agentEmail, leads) {
+  var batches = [];
+  var current = [];
+  leads.forEach(function (lead) {
+    var candidate = current.concat([lead]);
+    var report = buildAgentReport_(agentEmail, candidate);
+    if (current.length && reportBodyBytes_(report) > MAX_REPORT_BODY_BYTES) {
+      batches.push(current);
+      current = [lead];
+      report = buildAgentReport_(agentEmail, current);
+    } else {
+      current = candidate;
+    }
+    if (reportBodyBytes_(report) > MAX_REPORT_BODY_BYTES) {
+      throw new Error("A single lead report for " + agentEmail + " exceeds the safe email body size.");
+    }
+  });
+  if (current.length) batches.push(current);
+  return batches;
+}
+
+function reportBodyBytes_(report) {
+  return Math.max(
+    Utilities.newBlob(report.html, "text/html").getBytes().length,
+    Utilities.newBlob(report.text, "text/plain").getBytes().length
+  );
 }
 
 function buildAgentReport_(agentEmail, leads) {

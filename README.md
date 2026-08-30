@@ -71,9 +71,9 @@ The script generates the submission timestamp on the server using the spreadshee
 
 ## Agent email reports
 
-After the main form's first Submit button is pressed, a popup collects Agent Name, Agent ID, Agent Email, GM Name, and follow-up questions. Agent Name and GM Name are optional; Agent ID and Agent Email are required. ANP (Annual Premium) appears and becomes required only when On the Spot Close Case is Yes. Gift Details appears when Gave out Gifts? is Yes, but remains optional. Remarks is optional. Agent Name, Agent ID, Agent Email, and GM Name are written to the response sheet as columns 24–27.
+After the main form's first Submit button is pressed, a popup collects Agent Name, Agent ID, Agent Email, GM Name, and follow-up questions. Agent Name and GM Name are optional; Agent ID and Agent Email are required. Presentation Done, Potential Follow Up, On the Spot Close Case, and Gave out Gifts? default to No and are not required. ANP (Annual Premium) appears and becomes required only when On the Spot Close Case is Yes. Gift Details appears when Gave out Gifts? is Yes, but remains optional. Remarks is optional. Agent Name, Agent ID, Agent Email, and GM Name are written to the response sheet as columns 24–27.
 
-After installing `Code.gs`, run `authorizeMailSending` once in the Apps Script editor and approve the requested mail permission. Reload the spreadsheet to reveal **Agent Reports → Send unsent Baby Fair reports**. The command groups unsent leads by agent, sends one consolidated email to each agent, and records `Email Sent Timestamp` after successful delivery. Leads are grouped by the `Agent Email` column; rows already stamped as sent are skipped.
+After installing `Code.gs`, run `authorizeMailSending` once in the Apps Script editor and approve the requested mail permission. Reload the spreadsheet to reveal **Agent Reports → Send unsent Baby Fair reports**. The command groups unsent leads by agent and records `Email Sent Timestamp` after successful delivery. Oversized reports are automatically split into numbered emails with a conservative 180 KB body limit. Leads are grouped by the `Agent Email` column; rows already stamped as sent are skipped.
 
 Email sending uses the deploying Google account's Apps Script daily recipient quota.
 
