@@ -6,6 +6,7 @@ const PRENATAL_ITEMS = ["Pregnancy complications coverage", "Baby medical card p
 const CONCERNS = ["Pregnancy complications", "Baby hospitalization expenses", "Congenital illnesses / conditions", "NICU / premature baby expenses", "Loss of income after childbirth", "Rising medical inflation", "Child future education fund", "Family financial security"];
 const COVERAGE_ITEMS = ["Medical card", "Life insurance", "Critical illness plan", "Investment / savings plan", "Baby insurance plan"];
 const SATISFACTION = ["Very satisfied", "Satisfied", "Neutral", "Dissatisfied", "Very dissatisfied"];
+const ROADSHOW_LOCATIONS = ["Smart Kiddies", "TCE baby"];
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const text = (value, field, required = false, max = 100) => { if (typeof value !== "string") throw new Error(`${field} must be text.`); const v = value.trim(); if (required && !v) throw new Error(`${field} is required.`); if (v.length > max) throw new Error(`${field} is too long.`); return v; };
@@ -29,10 +30,10 @@ export async function onRequest({ request, env }) {
     const due = text(data.expectedDueDate, "expectedDueDate", false, 10); if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error("expectedDueDate is invalid.");
     const babyAge = text(data.babyAge, "babyAge", false, 50);
     const agentName = text(data.agentName, "agentName", false, 100);
-    const agentId = text(data.agentId, "agentId", true, 50);
+    const agentId = text(data.agentId, "agentId", true, 6); if (!/^\d{5,6}$/.test(agentId)) throw new Error("agentId must contain 5 or 6 digits.");
     const agentEmail = text(data.agentEmail, "agentEmail", true, 150).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(agentEmail)) throw new Error("agentEmail is invalid.");
-    const roadshowLocation = text(data.roadshowLocation, "roadshowLocation", true, 150);
+    const roadshowLocation = choice(data.roadshowLocation, "roadshowLocation", ROADSHOW_LOCATIONS);
     const gmName = text(data.gmName, "gmName", false, 100);
     const presentationDone = defaultNoChoice(data.presentationDone, "presentationDone");
     const potentialFollowUp = defaultNoChoice(data.potentialFollowUp, "potentialFollowUp");

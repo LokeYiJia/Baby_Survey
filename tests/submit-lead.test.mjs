@@ -8,7 +8,7 @@ const prenatalPreparedness = {
   "Emergency cesarean section for early delivery": "Yes",
 };
 const existingCoverage = { "Medical card": "Yes", "Life insurance": "Yes", "Critical illness plan": "No", "Investment / savings plan": "No", "Baby insurance plan": "No" };
-const valid = () => ({ fullName: "Alex Tan", contactNumber: "0123456789", icLast4: "0123", ageBand: "25–30", occupation: "Designer", currentStage: "Currently pregnant", pregnancyWeek: "20", expectedDueDate: "2026-12-20", babyAge: "", numberOfChildren: "0 (First child on the way / planning)", prenatalPreparedness: { ...prenatalPreparedness }, mainConcerns: ["Baby hospitalization expenses"], existingCoverage: { ...existingCoverage }, currentInsurer: "Great Eastern", agentSatisfaction: "Satisfied", consent: true, presentationDone: "Yes", potentialFollowUp: "Yes", onTheSpotCloseCase: "No", anp: "", gaveOutGifts: "Yes", giftDetails: "Baby care gift set", remarks: "Requested a follow-up call.", agentName: "Jamie Lim", agentId: "A123", agentEmail: "jamie@example.com", roadshowLocation: "Baby Expo", gmName: "Morgan Lee" });
+const valid = () => ({ fullName: "Alex Tan", contactNumber: "0123456789", icLast4: "0123", ageBand: "25–30", occupation: "Designer", currentStage: "Currently pregnant", pregnancyWeek: "20", expectedDueDate: "2026-12-20", babyAge: "", numberOfChildren: "0 (First child on the way / planning)", prenatalPreparedness: { ...prenatalPreparedness }, mainConcerns: ["Baby hospitalization expenses"], existingCoverage: { ...existingCoverage }, currentInsurer: "Great Eastern", agentSatisfaction: "Satisfied", consent: true, presentationDone: "Yes", potentialFollowUp: "Yes", onTheSpotCloseCase: "No", anp: "", gaveOutGifts: "Yes", giftDetails: "Baby care gift set", remarks: "Requested a follow-up call.", agentName: "Jamie Lim", agentId: "012345", agentEmail: "jamie@example.com", roadshowLocation: "Smart Kiddies", gmName: "Morgan Lee" });
 const call = (payload = valid(), env = { GOOGLE_SHEETS_WEBHOOK_URL: "https://script.google.test/exec" }) => onRequest({ request: new Request("https://example.test/api/submit-lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }), env });
 
 test("accepts and forwards a valid survey", async (t) => {
@@ -23,6 +23,31 @@ test("accepts and forwards a valid survey", async (t) => {
 test("rejects an invalid agent email", async () => {
   const payload = valid(); payload.agentEmail = "not-an-email";
   const response = await call(payload); assert.equal(response.status, 400); assert.match((await response.json()).error, /agentEmail/);
+});
+
+test("requires exactly four IC digits", async () => {
+  for (const icLast4 of ["123", "12345", "12A4"]) {
+    const payload = valid(); payload.icLast4 = icLast4;
+    const response = await call(payload); assert.equal(response.status, 400); assert.match((await response.json()).error, /icLast4/);
+  }
+});
+
+test("requires an Agent ID of five or six digits", async () => {
+  for (const agentId of ["1234", "1234567", "A12345"]) {
+    const payload = valid(); payload.agentId = agentId;
+    const response = await call(payload); assert.equal(response.status, 400); assert.match((await response.json()).error, /agentId/);
+  }
+});
+
+test("accepts only the configured roadshow locations", async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{"success":true}', { headers: { "Content-Type": "application/json" } });
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const tce = valid(); tce.roadshowLocation = "TCE baby";
+  assert.equal((await call(tce)).status, 200);
+  const invalid = valid(); invalid.roadshowLocation = "Baby Expo";
+  const response = await call(invalid); assert.equal(response.status, 400); assert.match((await response.json()).error, /roadshowLocation/);
 });
 
 test("defaults omitted follow-up outcomes to No", async (t) => {

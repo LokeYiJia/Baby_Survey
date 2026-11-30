@@ -56,6 +56,15 @@ function doPost(e) {
     if (!e || !e.postData || !e.postData.contents) throw new Error("Missing request body.");
     var data = JSON.parse(e.postData.contents);
     if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid payload.");
+    if (!/^\d{4}$/.test(String(data.icLast4 == null ? "" : data.icLast4))) {
+      throw new Error("Last 4 digits of IC must contain exactly 4 numbers.");
+    }
+    if (!/^\d{5,6}$/.test(String(data.agentId == null ? "" : data.agentId))) {
+      throw new Error("Agent ID must contain 5 or 6 numbers.");
+    }
+    if (["Smart Kiddies", "TCE baby"].indexOf(String(data.roadshowLocation || "")) === -1) {
+      throw new Error("Roadshow Location must be Smart Kiddies or TCE baby.");
+    }
 
     lock.waitLock(30000);
     var spreadsheet = getLeadsGatheringSpreadsheet_();
@@ -91,7 +100,7 @@ function doPost(e) {
       safeCell_(data.giftDetails),
       safeCell_(data.remarks),
       safeCell_(data.agentName),
-      safeCell_(data.agentId),
+      forcedTextCell_(data.agentId),
       safeCell_(data.agentEmail).toLowerCase(),
       safeCell_(data.gmName),
       submittedAt,
@@ -102,9 +111,11 @@ function doPost(e) {
     var targetRow = sheet.getLastRow() + 1;
     sheet.getRange(targetRow, 2).setNumberFormat("@");
     sheet.getRange(targetRow, 3).setNumberFormat("@");
+    sheet.getRange(targetRow, 25).setNumberFormat("@");
     sheet.getRange(targetRow, 1, 1, row.length).setValues([row]);
     sheet.getRange(targetRow, 2).setNumberFormat("@");
     sheet.getRange(targetRow, 3).setNumberFormat("@");
+    sheet.getRange(targetRow, 25).setNumberFormat("@");
     sheet.getRange(targetRow, 28).setNumberFormat("yyyy-mm-dd hh:mm:ss");
     SpreadsheetApp.flush();
 

@@ -34,7 +34,7 @@ const initialForm = {
   currentInsurer: "", agentSatisfaction: "", consent: false,
 };
 const initialAgent = {
-  agentName: "", agentId: "", agentEmail: "", roadshowLocation: "Baby Expo", gmName: "",
+  agentName: "", agentId: "", agentEmail: "", roadshowLocation: "", gmName: "",
   presentationDone: "No", potentialFollowUp: "No", onTheSpotCloseCase: "No", anp: "",
   gaveOutGifts: "No", giftDetails: "", remarks: "",
 };
@@ -191,6 +191,10 @@ export default function App() {
     if (name === "icLast4") next = value.replace(/\D/g, "").slice(0, 4);
     setForm((current) => ({ ...current, [name]: next }));
   };
+  const updateAgentId = ({ target: { value } }) => setAgent((current) => ({
+    ...current,
+    agentId: value.replace(/\D/g, "").slice(0, 6),
+  }));
   const updateConcerns = ({ target: { value, checked } }) => setForm((current) => ({
     ...current, mainConcerns: checked ? [...current.mainConcerns, value] : current.mainConcerns.filter((item) => item !== value),
   }));
@@ -226,7 +230,7 @@ export default function App() {
       <Card number="1" title="Parent Information" tone="red">
         <label className="field"><span>Full Name *</span><input name="fullName" value={form.fullName} onChange={update} maxLength="100" required /></label>
         <label className="field"><span>Contact Number *</span><input name="contactNumber" value={form.contactNumber} onChange={update} inputMode="tel" maxLength="25" required /></label>
-        <label className="field"><span>Last 4 Digits of IC Number *</span><input name="icLast4" value={form.icLast4} onChange={update} inputMode="numeric" pattern="[0-9]{4}" maxLength="4" required /></label>
+        <label className="field"><span>Last 4 Digits of IC Number *</span><input name="icLast4" value={form.icLast4} onChange={update} inputMode="numeric" pattern="[0-9]{4}" minLength="4" maxLength="4" title="Enter exactly 4 numbers" required /></label>
         <RadioGroup label="Age" name="ageBand" options={AGE_BANDS} value={form.ageBand} onChange={update} />
         <label className="field"><span>Occupation</span><input name="occupation" value={form.occupation} onChange={update} maxLength="100" /></label>
       </Card>
@@ -252,9 +256,9 @@ export default function App() {
     <p>Please complete the agent and follow-up details before submitting the survey.</p>
     <form onSubmit={submit}>
       <label className="field"><span>Agent Name</span><input value={agent.agentName} onChange={({ target }) => setAgent((current) => ({ ...current, agentName: target.value }))} maxLength="100" autoFocus /></label>
-      <label className="field"><span>Agent ID *</span><input value={agent.agentId} onChange={({ target }) => setAgent((current) => ({ ...current, agentId: target.value }))} maxLength="50" required /></label>
+      <label className="field"><span>Agent ID *</span><input value={agent.agentId} onChange={updateAgentId} inputMode="numeric" pattern="[0-9]{5,6}" minLength="5" maxLength="6" title="Enter 5 or 6 numbers" required /></label>
       <label className="field"><span>Agent Email *</span><input type="email" value={agent.agentEmail} onChange={({ target }) => setAgent((current) => ({ ...current, agentEmail: target.value }))} maxLength="150" required /></label>
-      <label className="field"><span>Roadshow Location</span><input value={agent.roadshowLocation} readOnly tabIndex={-1} aria-readonly="true" /></label>
+      <label className="field"><span>Roadshow Location *</span><select value={agent.roadshowLocation} onChange={({ target }) => setAgent((current) => ({ ...current, roadshowLocation: target.value }))} required><option value="">Select roadshow location</option><option value="Smart Kiddies">Smart Kiddies</option><option value="TCE baby">TCE baby</option></select></label>
       <label className="field"><span>GM Name</span><input value={agent.gmName} onChange={({ target }) => setAgent((current) => ({ ...current, gmName: target.value }))} maxLength="100" /></label>
       <h3 className="modal-section-title">Follow-up Outcome</h3>
       <RadioGroup label="Presentation Done" name="presentationDone" options={["Yes", "No"]} value={agent.presentationDone} onChange={({ target }) => setAgent((current) => ({ ...current, presentationDone: target.value }))} required={false} />
