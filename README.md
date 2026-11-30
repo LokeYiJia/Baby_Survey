@@ -26,7 +26,7 @@ Vite serves the form locally. A complete submission requires the Pages Function 
 
 ## Google Sheet setup
 
-Create a tab named exactly `Baby Fair Survey`. Put these exact headers in row 1, in order:
+The form writes to the existing `Baby Fair Survey` tab in the [Leads Gathering spreadsheet](https://docs.google.com/spreadsheets/d/1PWhuDutSTs1Bg2lirVozX75ToFkvvnQBhF0Lmethncw/edit?gid=764109438#gid=764109438). It expects these exact headers in row 1, in order:
 
 1. Full Name
 2. Contact Number
@@ -61,21 +61,17 @@ Create a tab named exactly `Baby Fair Survey`. Put these exact headers in row 1,
 
 ## Google Apps Script setup
 
-1. Open the response spreadsheet and choose **Extensions → Apps Script**.
+1. Open the **Leads Gathering** spreadsheet and choose **Extensions → Apps Script**.
 2. Replace the editor contents with [`google-apps-script/Code.gs`](google-apps-script/Code.gs).
 3. Choose **Deploy → New deployment → Web app**.
 4. Run as the deploying account and select the access level appropriate for public form submissions.
 5. Copy the deployed `/exec` URL.
 
-The script generates the submission timestamp on the server using the spreadsheet's `Asia/Kuala_Lumpur` timezone. It also verifies every header, protects against formula injection, preserves the contact number and IC digits as text, and uses a script-wide lock for concurrent submissions. Deploy a new Apps Script version whenever `Code.gs` changes.
+The destination spreadsheet ID and `Baby Fair Survey` tab name are configured directly in `Code.gs`, so no Script Property is required. The script generates the submission timestamp on the server using the spreadsheet's `Asia/Kuala_Lumpur` timezone. It also verifies every header, protects against formula injection, preserves the contact number and IC digits as text, and uses a script-wide lock for concurrent submissions. Deploy a new Apps Script version whenever `Code.gs` changes.
 
-## Agent email reports
+To verify spreadsheet access from the Apps Script editor without adding a row, select and run `testDestinationConnection`. Do not run `doPost` from the editor: its request-body event is supplied only when the deployed web-app URL receives a submission.
 
-After the main form's first Submit button is pressed, a popup collects Agent Name, Agent ID, Agent Email, GM Name, and follow-up questions. Agent Name and GM Name are optional; Agent ID and Agent Email are required. Presentation Done, Potential Follow Up, On the Spot Close Case, and Gave out Gifts? default to No and are not required. ANP (Annual Premium) appears and becomes required only when On the Spot Close Case is Yes. Gift Details appears when Gave out Gifts? is Yes, but remains optional. Remarks is optional. Agent Name, Agent ID, Agent Email, and GM Name are written to the response sheet as columns 24–27.
-
-After installing `Code.gs`, run `authorizeMailSending` once in the Apps Script editor and approve the requested mail permission. Reload the spreadsheet to reveal **Agent Reports → Send unsent Baby Fair reports**. The command groups unsent leads by agent and records `Email Sent Timestamp` after successful delivery. Oversized reports are automatically split into numbered emails with a conservative 180 KB body limit. Leads are grouped by the `Agent Email` column; rows already stamped as sent are skipped.
-
-Email sending uses the deploying Google account's Apps Script daily recipient quota.
+After the main form's first Submit button is pressed, a popup collects Agent Name, Agent ID, Agent Email, GM Name, and follow-up questions. Agent Name and GM Name are optional; Agent ID and Agent Email are required. Presentation Done, Potential Follow Up, On the Spot Close Case, and Gave out Gifts? default to No and are not required. ANP (Annual Premium) appears and becomes required only when On the Spot Close Case is Yes. Gift Details appears when Gave out Gifts? is Yes, but remains optional. Remarks is optional. Agent Name, Agent ID, Agent Email, and GM Name are written to the response sheet as columns 24–27. The Apps Script only records submissions; it does not send agent-report emails.
 
 ## Cloudflare Pages setup
 

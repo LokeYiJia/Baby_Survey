@@ -1,8 +1,6 @@
+var LEADS_GATHERING_SPREADSHEET_ID = "1PWhuDutSTs1Bg2lirVozX75ToFkvvnQBhF0Lmethncw";
 var SHEET_NAME = "Baby Fair Survey";
-var SCRIPT_BUILD = "2026-08-30-baby-fair-split-agent-reports-v4";
-// Consumer Apps Script accounts allow 200 KB per email body. Keep a safety
-// margin for HTML encoding and message metadata.
-var MAX_REPORT_BODY_BYTES = 180 * 1024;
+var SCRIPT_BUILD = "2026-10-09-baby-fair-no-agent-reports-v5";
 
 var EXPECTED_HEADERS = [
   "Full Name",
@@ -37,14 +35,19 @@ var EXPECTED_HEADERS = [
   "Email Sent Timestamp"
 ];
 
-function onOpen() {
-  SpreadsheetApp.getUi().createMenu("Agent Reports")
-    .addItem("Send unsent Baby Fair reports", "sendAgentReports")
-    .addToUi();
-}
+// Run this function from the Apps Script editor to verify access to the
+// destination without creating a test submission. Do not run doPost manually;
+// its event argument is supplied only by an HTTP POST to the deployed web app.
+function testDestinationConnection() {
+  var spreadsheet = getLeadsGatheringSpreadsheet_();
+  var sheet = spreadsheet.getSheetByName(SHEET_NAME);
+  if (!sheet) throw new Error("Sheet tab not found: " + SHEET_NAME);
+  verifyHeaders_(sheet);
 
-function authorizeMailSending() {
-  Logger.log("Remaining daily recipient quota: " + MailApp.getRemainingDailyQuota());
+  var message = "Connection successful: " + spreadsheet.getName()
+    + " > " + sheet.getName() + " (" + EXPECTED_HEADERS.length + " headers verified).";
+  Logger.log(message);
+  return message;
 }
 
 function doPost(e) {
@@ -55,7 +58,7 @@ function doPost(e) {
     if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid payload.");
 
     lock.waitLock(30000);
-    var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    var spreadsheet = getLeadsGatheringSpreadsheet_();
     spreadsheet.setSpreadsheetTimeZone("Asia/Kuala_Lumpur");
     var sheet = spreadsheet.getSheetByName(SHEET_NAME);
     if (!sheet) throw new Error("Sheet tab not found: " + SHEET_NAME);
@@ -114,131 +117,6 @@ function doPost(e) {
   }
 }
 
-function sendAgentReports() {
-  var ui = SpreadsheetApp.getUi();
-  var lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(30000);
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-    if (!sheet) throw new Error("Sheet tab not found: " + SHEET_NAME);
-    verifyHeaders_(sheet);
-    var lastRow = sheet.getLastRow();
-    if (lastRow < 2) {
-      ui.alert("Baby Fair Agent Reports", "There are no submissions to send.", ui.ButtonSet.OK);
-      return;
-    }
-
-    var rows = sheet.getRange(2, 1, lastRow - 1, EXPECTED_HEADERS.length).getDisplayValues();
-    var groups = {};
-    var invalidEmail = 0;
-    rows.forEach(function (values, index) {
-      if (values[29].trim() !== "") return;
-      var email = String(values[25] || "").trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { invalidEmail++; return; }
-      if (!groups[email]) groups[email] = [];
-      groups[email].push({ rowNumber: index + 2, values: values });
-    });
-
-    var recipients = Object.keys(groups);
-    if (!recipients.length) {
-      ui.alert("Baby Fair Agent Reports", "No unsent submissions with a valid agent email were found." + skippedMessage_(invalidEmail), ui.ButtonSet.OK);
-      return;
-    }
-    var batchesByRecipient = {};
-    var emailCount = 0;
-    recipients.forEach(function (email) {
-      batchesByRecipient[email] = splitAgentReportLeads_(email, groups[email]);
-      emailCount += batchesByRecipient[email].length;
-    });
-    var quota = MailApp.getRemainingDailyQuota();
-    if (quota < emailCount) throw new Error("Not enough email quota. " + emailCount + " report email(s) are ready, but only " + quota + " recipients remain today.");
-
-    var sentAt = new Date();
-    var totalLeads = 0;
-    recipients.forEach(function (email) {
-      var leads = groups[email];
-      var batches = batchesByRecipient[email];
-      batches.forEach(function (batch, batchIndex) {
-        var report = buildAgentReport_(email, batch);
-        var partLabel = batches.length > 1 ? " (Part " + (batchIndex + 1) + " of " + batches.length + ")" : "";
-        MailApp.sendEmail({
-          to: email,
-          subject: "Baby Fair Lead Report" + partLabel + " - " + batch.length + (batch.length === 1 ? " lead" : " leads"),
-          body: report.text,
-          htmlBody: report.html,
-          name: "Baby Fair Survey"
-        });
-        batch.forEach(function (lead) {
-          sheet.getRange(lead.rowNumber, 30).setValue(sentAt).setNumberFormat("yyyy-mm-dd hh:mm:ss");
-        });
-      });
-      totalLeads += leads.length;
-    });
-    SpreadsheetApp.flush();
-    ui.alert("Baby Fair Agent Reports Sent", "Sent " + emailCount + " report email(s) to " + recipients.length + " agent(s), containing " + totalLeads + " lead(s)." + skippedMessage_(invalidEmail), ui.ButtonSet.OK);
-  } catch (error) {
-    console.error(error && error.stack ? error.stack : error);
-    ui.alert("Baby Fair Agent Reports Failed", error && error.message ? error.message : "Unable to send reports.", ui.ButtonSet.OK);
-  } finally {
-    if (lock.hasLock()) lock.releaseLock();
-  }
-}
-
-function splitAgentReportLeads_(agentEmail, leads) {
-  var batches = [];
-  var current = [];
-  leads.forEach(function (lead) {
-    var candidate = current.concat([lead]);
-    var report = buildAgentReport_(agentEmail, candidate);
-    if (current.length && reportBodyBytes_(report) > MAX_REPORT_BODY_BYTES) {
-      batches.push(current);
-      current = [lead];
-      report = buildAgentReport_(agentEmail, current);
-    } else {
-      current = candidate;
-    }
-    if (reportBodyBytes_(report) > MAX_REPORT_BODY_BYTES) {
-      throw new Error("A single lead report for " + agentEmail + " exceeds the safe email body size.");
-    }
-  });
-  if (current.length) batches.push(current);
-  return batches;
-}
-
-function reportBodyBytes_(report) {
-  return Math.max(
-    Utilities.newBlob(report.html, "text/html").getBytes().length,
-    Utilities.newBlob(report.text, "text/plain").getBytes().length
-  );
-}
-
-function buildAgentReport_(agentEmail, leads) {
-  var generatedAt = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
-  var reportHeaders = EXPECTED_HEADERS.slice(0, 28);
-  var text = ["Hello " + plainTextCell_(leads[0].values[23]) + ",", "", "Here are " + leads.length + (leads.length === 1 ? " Baby Fair lead" : " Baby Fair leads") + " assigned to " + agentEmail + ".", ""];
-  var cards = leads.map(function (lead, leadIndex) {
-    text.push("Lead " + (leadIndex + 1));
-    var rows = reportHeaders.map(function (header, index) {
-      var value = lead.values[index];
-      text.push(header + ": " + plainTextCell_(value));
-      return "<tr><th style=\"padding:6px 10px;text-align:left;vertical-align:top;background:#fff1f2;border:1px solid #ead9dc;width:230px\">" + escapeHtml_(header) + "</th><td style=\"padding:6px 10px;border:1px solid #ead9dc\">" + escapeHtml_(value) + "</td></tr>";
-    }).join("");
-    text.push("");
-    return "<h3 style=\"color:#d83236;margin:24px 0 8px\">Lead " + (leadIndex + 1) + "</h3><table style=\"border-collapse:collapse;width:100%;max-width:850px\">" + rows + "</table>";
-  }).join("");
-  text.push("Report generated: " + generatedAt);
-  return {
-    text: text.join("\n"),
-    html: "<div style=\"font-family:Arial,Helvetica,sans-serif;color:#172033\"><h2 style=\"color:#d83236\">Baby Fair Lead Report</h2><p>Here are <strong>" + leads.length + (leads.length === 1 ? " lead" : " leads") + "</strong> assigned to " + escapeHtml_(agentEmail) + ".</p>" + cards + "<p style=\"margin-top:24px;color:#687083\">Report generated: " + escapeHtml_(generatedAt) + "</p></div>"
-  };
-}
-
-function skippedMessage_(invalidEmail) {
-  var messages = [];
-  if (invalidEmail) messages.push(invalidEmail + " row(s) with invalid agent email");
-  return messages.length ? "\n\n" + messages.join("; ") + "." : "";
-}
-
 function verifyHeaders_(sheet) {
   var headers = sheet.getRange(1, 1, 1, EXPECTED_HEADERS.length).getDisplayValues()[0];
   var mismatches = [];
@@ -248,8 +126,10 @@ function verifyHeaders_(sheet) {
   if (mismatches.length) throw new Error("Sheet header mismatch. " + mismatches.join("; "));
 }
 
-function plainTextCell_(value) { return String(value == null ? "" : value).replace(/[\t\r\n]+/g, " "); }
-function escapeHtml_(value) { return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;"); }
+function getLeadsGatheringSpreadsheet_() {
+  return SpreadsheetApp.openById(LEADS_GATHERING_SPREADSHEET_ID);
+}
+
 function safeCell_(value) { var text = value == null ? "" : String(value); return /^[=+\-@]/.test(text) ? "'" + text : text; }
 function forcedTextCell_(value) { var text = value == null ? "" : String(value); return text === "" ? "" : "'" + text; }
 function jsonResponse_(value) { return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON); }
