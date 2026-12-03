@@ -32,8 +32,13 @@ test("requires exactly four IC digits", async () => {
   }
 });
 
-test("requires an Agent ID of five or six digits", async () => {
-  for (const agentId of ["1234", "1234567", "A12345"]) {
+test("requires an Agent ID of five to seven digits", async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{"success":true}', { headers: { "Content-Type": "application/json" } });
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const sevenDigits = valid(); sevenDigits.agentId = "1234567";
+  assert.equal((await call(sevenDigits)).status, 200);
+  for (const agentId of ["1234", "12345678", "A12345"]) {
     const payload = valid(); payload.agentId = agentId;
     const response = await call(payload); assert.equal(response.status, 400); assert.match((await response.json()).error, /agentId/);
   }

@@ -59,8 +59,8 @@ function doPost(e) {
     if (!/^\d{4}$/.test(String(data.icLast4 == null ? "" : data.icLast4))) {
       throw new Error("Last 4 digits of IC must contain exactly 4 numbers.");
     }
-    if (!/^\d{5,6}$/.test(String(data.agentId == null ? "" : data.agentId))) {
-      throw new Error("Agent ID must contain 5 or 6 numbers.");
+    if (!/^\d{5,7}$/.test(String(data.agentId == null ? "" : data.agentId))) {
+      throw new Error("Agent ID must contain 5 to 7 numbers.");
     }
     if (["Smart Kiddies", "TCE baby"].indexOf(String(data.roadshowLocation || "")) === -1) {
       throw new Error("Roadshow Location must be Smart Kiddies or TCE baby.");

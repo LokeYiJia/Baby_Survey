@@ -193,7 +193,7 @@ export default function App() {
   };
   const updateAgentId = ({ target: { value } }) => setAgent((current) => ({
     ...current,
-    agentId: value.replace(/\D/g, "").slice(0, 6),
+    agentId: value.replace(/\D/g, "").slice(0, 7),
   }));
   const updateConcerns = ({ target: { value, checked } }) => setForm((current) => ({
     ...current, mainConcerns: checked ? [...current.mainConcerns, value] : current.mainConcerns.filter((item) => item !== value),
@@ -256,7 +256,7 @@ export default function App() {
     <p>Please complete the agent and follow-up details before submitting the survey.</p>
     <form onSubmit={submit}>
       <label className="field"><span>Agent Name</span><input value={agent.agentName} onChange={({ target }) => setAgent((current) => ({ ...current, agentName: target.value }))} maxLength="100" autoFocus /></label>
-      <label className="field"><span>Agent ID *</span><input value={agent.agentId} onChange={updateAgentId} inputMode="numeric" pattern="[0-9]{5,6}" minLength="5" maxLength="6" title="Enter 5 or 6 numbers" required /></label>
+      <label className="field"><span>Agent ID *</span><input value={agent.agentId} onChange={updateAgentId} inputMode="numeric" pattern="[0-9]{5,7}" minLength="5" maxLength="7" title="Enter 5 to 7 numbers" required /></label>
       <label className="field"><span>Agent Email *</span><input type="email" value={agent.agentEmail} onChange={({ target }) => setAgent((current) => ({ ...current, agentEmail: target.value }))} maxLength="150" required /></label>
       <label className="field"><span>Roadshow Location *</span><select value={agent.roadshowLocation} onChange={({ target }) => setAgent((current) => ({ ...current, roadshowLocation: target.value }))} required><option value="">Select roadshow location</option><option value="Smart Kiddies">Smart Kiddies</option><option value="TCE baby">TCE baby</option></select></label>
       <label className="field"><span>GM Name</span><input value={agent.gmName} onChange={({ target }) => setAgent((current) => ({ ...current, gmName: target.value }))} maxLength="100" /></label>

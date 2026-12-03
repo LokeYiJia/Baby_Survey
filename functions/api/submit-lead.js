@@ -30,7 +30,7 @@ export async function onRequest({ request, env }) {
     const due = text(data.expectedDueDate, "expectedDueDate", false, 10); if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error("expectedDueDate is invalid.");
     const babyAge = text(data.babyAge, "babyAge", false, 50);
     const agentName = text(data.agentName, "agentName", false, 100);
-    const agentId = text(data.agentId, "agentId", true, 6); if (!/^\d{5,6}$/.test(agentId)) throw new Error("agentId must contain 5 or 6 digits.");
+    const agentId = text(data.agentId, "agentId", true, 7); if (!/^\d{5,7}$/.test(agentId)) throw new Error("agentId must contain 5 to 7 digits.");
     const agentEmail = text(data.agentEmail, "agentEmail", true, 150).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(agentEmail)) throw new Error("agentEmail is invalid.");
     const roadshowLocation = choice(data.roadshowLocation, "roadshowLocation", ROADSHOW_LOCATIONS);
